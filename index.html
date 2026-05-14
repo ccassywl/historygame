@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中世紀農奴生存錄</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkwood: '#2c1e16',
+                        parchment: '#f4e4bc',
+                        blood: '#8b0000',
+                        gold: '#d4af37'
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #1a1a1a;
+            background-image: radial-gradient(#2c1e16 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #e2e8f0;
+            user-select: none;
+        }
+        .parchment-bg {
+            background-color: #f4e4bc;
+            background-image: url('https://www.transparenttextures.com/patterns/old-wall.png');
+            color: #2c1e16;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.5), 0 10px 25px rgba(0,0,0,0.8);
+        }
+        .choice-btn {
+            transition: all 0.2s ease;
+        }
+        .choice-btn:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+        .choice-btn:active {
+            transform: translateY(2px);
+        }
+        .fade-in { animation: fadeIn 0.5s ease-in-out forwards; }
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="max-w-2xl w-full text-center space-y-8 fade-in">
+        <i class="fa-solid fa-chess-rook text-7xl text-gold drop-shadow-lg"></i>
+        <h1 class="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-red-600 font-serif drop-shadow-md">
+            中世紀農奴生存錄
+        </h1>
+        <p class="text-xl text-gray-300 leading-relaxed">
+            西元 1347 年，黑暗時代。<br>
+            你出生在一個封建莊園，身為最底層的「農奴」。<br>
+            面對無盡的剝削、戰火、迷信與瘟疫，<br>
+            這注定是一場<strong class="text-red-500">無法獲勝</strong>的生存戰。<br>
+            你能撐到第幾天？
+        </p>
+        <button onclick="startGame()" class="mt-8 bg-red-900 hover:bg-red-800 text-white border-2 border-gold px-10 py-4 rounded-xl font-bold text-2xl transition-all hover:scale-105 shadow-[0_0_20px_rgba(212,175,55,0.4)]">
+            <i class="fa-solid fa-play mr-2"></i> 嘗試活下去
+        </button>
+    </div>
+
+    <!-- Main Game UI -->
+    <div id="game-screen" class="max-w-md w-full hidden flex-col h-[90vh] md:h-auto">
+        
+        <!-- Status Bars -->
+        <div class="bg-darkwood border-2 border-gray-700 rounded-t-2xl p-4 flex justify-between items-center shadow-xl">
+            <!-- Health -->
+            <div class="w-1/2 pr-2">
+                <div class="flex justify-between text-sm font-bold mb-1 text-red-400">
+                    <span><i class="fa-solid fa-heart mr-1"></i>生命</span>
+                    <span id="health-val">100</span>
+                </div>
+                <div class="w-full bg-gray-900 rounded-full h-3 border border-gray-700">
+                    <div id="health-bar" class="bg-gradient-to-r from-red-700 to-red-500 h-2.5 rounded-full transition-all duration-500 w-full"></div>
+                </div>
+            </div>
+            <!-- Wealth -->
+            <div class="w-1/2 pl-2">
+                <div class="flex justify-between text-sm font-bold mb-1 text-yellow-400">
+                    <span><i class="fa-solid fa-coins mr-1"></i>財富 (銅幣)</span>
+                    <span id="wealth-val">50</span>
+                </div>
+                <div class="w-full bg-gray-900 rounded-full h-3 border border-gray-700">
+                    <div id="wealth-bar" class="bg-gradient-to-r from-yellow-700 to-yellow-400 h-2.5 rounded-full transition-all duration-500 w-[50%]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Story Card -->
+        <div class="parchment-bg flex-grow rounded-b-2xl p-6 md:p-8 flex flex-col items-center justify-between border-2 border-t-0 border-gray-600 relative overflow-hidden">
+            
+            <div id="event-icon" class="text-7xl mt-4 mb-6 text-darkwood opacity-80 transition-all duration-500">
+                <i class="fa-solid fa-wheat-awn"></i>
+            </div>
+
+            <div class="text-center w-full mb-8">
+                <h2 id="event-title" class="text-2xl font-black font-serif text-blood mb-4 border-b-2 border-darkwood pb-2 inline-block">標題</h2>
+                <p id="event-text" class="text-lg font-bold text-gray-800 leading-relaxed min-h-[120px]">
+                    故事文字載入中...
+                </p>
+            </div>
+
+            <!-- Consequence Overlay -->
+            <div id="consequence-overlay" class="absolute inset-0 bg-black/95 flex flex-col justify-center items-center p-8 hidden text-center z-10">
+                <i id="consequence-icon" class="fa-solid fa-circle-exclamation text-6xl text-yellow-500 mb-4"></i>
+                <h3 class="text-2xl font-bold text-white mb-4">殘酷的現實</h3>
+                <p id="consequence-text" class="text-gray-300 text-lg mb-8 leading-relaxed"></p>
+                <div id="stat-changes" class="flex gap-4 mb-8 font-bold text-xl"></div>
+                <button onclick="nextTurn()" id="next-btn" class="bg-gold text-darkwood px-8 py-3 rounded-lg font-bold hover:bg-yellow-400 transition shadow-[0_0_15px_rgba(212,175,55,0.4)]">
+                    繼續 <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+
+            <!-- Choices -->
+            <div id="choices-container" class="w-full flex flex-col gap-4 w-full">
+                <button onclick="makeChoice(0)" class="choice-btn w-full bg-darkwood text-parchment border border-gray-900 rounded-xl p-4 font-bold text-lg text-left flex items-center shadow-lg relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                    <span class="bg-gray-800 text-white rounded-full w-8 h-8 flex items-center justify-center mr-3 shrink-0">A</span>
+                    <span id="choice-0-text">選項 A</span>
+                </button>
+                <button onclick="makeChoice(1)" class="choice-btn w-full bg-darkwood text-parchment border border-gray-900 rounded-xl p-4 font-bold text-lg text-left flex items-center shadow-lg relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                    <span class="bg-gray-800 text-white rounded-full w-8 h-8 flex items-center justify-center mr-3 shrink-0">B</span>
+                    <span id="choice-1-text">選項 B</span>
+                </button>
+            </div>
+            
+            <div class="mt-4 text-sm text-gray-500 font-bold border-t border-gray-400/30 pt-2 w-full text-center">
+                掙扎進度: <span id="progress-text">1/7</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Script -->
+    <script>
+        let player = { health: 100, wealth: 50 };
+        let currentNodeId = 1;
+
+        // 調整為 7 題的殘酷題庫（已移除宗教影響）
+        const storyData = {
+            1: {
+                title: "莊園的剝削",
+                icon: "fa-wheat-awn",
+                text: "秋天豐收，但領主的稅務官帶著守衛來到你的茅草屋，要求根據「莊園制度」繳交 80% 的糧食作為地租。",
+                choices: [
+                    { text: "乖乖交出糧食", consequence: "你交出了大部分糧食，領主放過了你。但家人這個冬天註定要挨餓了。", effect: { h: -10, w: -10 }, next: 2 },
+                    { text: "偷偷在地窖藏起一半", consequence: "守衛搜查了你的地窖！作為農奴你毫無權利，被當眾鞭打，財產也被沒收。", effect: { h: -40, w: -30 }, next: 2 }
+                ]
+            },
+            2: {
+                title: "領主的娛樂",
+                icon: "fa-horse-head",
+                text: "領主帶著騎士們狩獵野豬，他們的馬蹄把你好不容易種出的剩餘麥苗全部踩爛了。",
+                choices: [
+                    { text: "忍氣吞聲，低頭工作", consequence: "你眼睜睜看著心血被毀。缺少了這些麥子，你的財富減少，身體也日漸消瘦。", effect: { h: -10, w: -10 }, next: 3 },
+                    { text: "向莊園法庭抗議", consequence: "莊園法庭的法官就是領主本人！你因為「頂撞貴族」被嚴刑拷打，賠上了健康。", effect: { h: -30, w: 0 }, next: 3 }
+                ]
+            },
+            3: {
+                title: "磨坊的壟斷",
+                icon: "fa-water",
+                text: "你需要把僅存的麥子磨成麵粉。但莊園規定，所有農奴必須使用「領主的磨坊」並繳交高額使用費。",
+                choices: [
+                    { text: "咬牙繳交高額「磨坊稅」", consequence: "你付出了大筆銅幣才換得幾袋麵粉，生活變得更加拮据。", effect: { h: 0, w: -15 }, next: 4 },
+                    { text: "半夜在家用兩塊石頭偷磨", consequence: "管家聽到了磨石的聲音！你違反了領主的壟斷特權，被罰款並挨了一頓毒打。", effect: { h: -20, w: -20 }, next: 4 }
+                ]
+            },
+            4: {
+                title: "封建義務的徵召",
+                icon: "fa-swords",
+                text: "領主對鄰國發動戰爭，根據「封建契約」，你被強行徵召充當步兵。你只拿到一把生鏽的草叉，對手卻是重裝騎士。",
+                choices: [
+                    { text: "為了領主，衝啊！", consequence: "這是一場單方面的屠殺。你被騎士的馬匹撞斷了肋骨，但在屍體堆中撿到幾枚敵人的銅幣。", effect: { h: -30, w: +10 }, next: 5 },
+                    { text: "當逃兵躲進森林！", consequence: "逃避封建義務是死罪！你被領主的獵犬追上，直接以叛國罪處以絞刑。", effect: { h: -100, w: 0 }, next: 'gameover' }
+                ]
+            },
+            5: {
+                title: "嚴苛的森林法",
+                icon: "fa-tree",
+                text: "你的家人快餓死了。莊園旁的森林裡有很多野兔，但「森林法」規定森林裡的一切獵物都專屬於領主。",
+                choices: [
+                    { text: "冒死偷獵一隻野兔", consequence: "你被巡林員抓住了！作為偷獵的懲罰，你被砍斷了兩根手指，並被搜括了身上的財物。", effect: { h: -20, w: -20 }, next: 6 },
+                    { text: "遵守法律，去挖樹皮充飢", consequence: "你煮了一鍋難以下嚥的樹皮湯。長期的嚴重營養不良正在摧毀你的身體。", effect: { h: -20, w: 0 }, next: 6 }
+                ]
+            },
+            6: {
+                title: "恐怖的黑死病",
+                icon: "fa-mask",
+                text: "村裡開始有人咳血、長出黑色淋巴結，黑死病爆發了！恐慌在莊園蔓延，帶病的老鼠四處亂竄。",
+                choices: [
+                    { text: "跟隨人群連夜逃往其他村莊", consequence: "逃難的人群成為了瘟疫的最佳載體。你在擁擠的路途中染上鼠疫，幾天後痛苦死去。", effect: { h: -100, w: 0 }, next: 'gameover' },
+                    { text: "躲在穀倉，遠離人群與老鼠", consequence: "你憑著直覺進行了「物理隔離」。雖然逃過了瘟疫，但在封閉中你幾乎快餓死了。", effect: { h: -20, w: -5 }, next: 7 }
+                ]
+            },
+            7: {
+                title: "絕望的終局",
+                icon: "fa-chess-king",
+                text: "竟然能撐到現在！但莊園裡一半的人都病死了，剩下的農奴陷入瘋狂，發起了暴動，準備攻打領主的城堡。",
+                choices: [
+                    { text: "加入起義，奪取自由！", consequence: "農民的草叉根本無法刺穿正規重裝騎士的鎧甲。起義被血腥鎮壓，你死在了亂軍之中。", effect: { h: -100, w: 0 }, next: 'gameover' },
+                    { text: "躲在茅草屋裡，祈求平安", consequence: "殺紅眼的領主軍隊開始無差別屠殺村莊，他們放火燒毀了你的茅草屋，你無路可逃...", effect: { h: -100, w: 0 }, next: 'gameover' }
+                ]
+            }
+        };
+
+        let nextTargetNode = 1;
+        const totalNodes = Object.keys(storyData).length;
+
+        // UI Elements
+        const screens = {
+            start: document.getElementById('start-screen'),
+            game: document.getElementById('game-screen')
+        };
+        const ui = {
+            healthBar: document.getElementById('health-bar'),
+            healthVal: document.getElementById('health-val'),
+            wealthBar: document.getElementById('wealth-bar'),
+            wealthVal: document.getElementById('wealth-val'),
+            eventIcon: document.getElementById('event-icon'),
+            eventTitle: document.getElementById('event-title'),
+            eventText: document.getElementById('event-text'),
+            choice0Txt: document.getElementById('choice-0-text'),
+            choice1Txt: document.getElementById('choice-1-text'),
+            overlay: document.getElementById('consequence-overlay'),
+            consIcon: document.getElementById('consequence-icon'),
+            consText: document.getElementById('consequence-text'),
+            statChanges: document.getElementById('stat-changes'),
+            progressText: document.getElementById('progress-text'),
+            gameContainer: document.getElementById('game-screen')
+        };
+
+        function startGame() {
+            player = { health: 100, wealth: 50 };
+            currentNodeId = 1;
+            screens.start.classList.add('hidden');
+            screens.game.classList.remove('hidden');
+            screens.game.classList.add('fade-in');
+            updateStatsUI();
+            renderNode(currentNodeId);
+        }
+
+        function updateStatsUI() {
+            // Clamp values
+            player.health = Math.max(0, Math.min(100, player.health));
+            player.wealth = Math.max(0, Math.min(100, player.wealth));
+
+            ui.healthVal.innerText = player.health;
+            ui.healthBar.style.width = `${player.health}%`;
+            
+            ui.wealthVal.innerText = player.wealth;
+            ui.wealthBar.style.width = `${player.wealth}%`;
+
+            // Color warning
+            if (player.health <= 30) {
+                ui.healthBar.classList.replace('from-red-700', 'from-red-900');
+                ui.healthBar.classList.add('animate-pulse');
+            } else {
+                ui.healthBar.classList.replace('from-red-900', 'from-red-700');
+                ui.healthBar.classList.remove('animate-pulse');
+            }
+        }
+
+        function renderNode(nodeId) {
+            const node = storyData[nodeId];
+            ui.eventTitle.innerText = node.title;
+            ui.eventText.innerText = node.text;
+            ui.eventIcon.innerHTML = `<i class="fa-solid ${node.icon}"></i>`;
+            
+            ui.choice0Txt.innerText = node.choices[0].text;
+            ui.choice1Txt.innerText = node.choices[1].text;
+            
+            ui.progressText.innerText = `${nodeId} / ${totalNodes}`;
+            ui.overlay.classList.add('hidden');
+        }
+
+        function makeChoice(choiceIndex) {
+            const node = storyData[currentNodeId];
+            const choice = node.choices[choiceIndex];
+            
+            player.health += choice.effect.h;
+            player.wealth += choice.effect.w;
+            nextTargetNode = choice.next;
+
+            showConsequence(choice);
+        }
+
+        function showConsequence(choice) {
+            ui.consText.innerText = choice.consequence;
+            
+            // Format stat changes text
+            let statHtml = '';
+            if (choice.effect.h !== 0) {
+                const sign = choice.effect.h > 0 ? '+' : '';
+                const color = choice.effect.h > 0 ? 'text-green-400' : 'text-red-500';
+                statHtml += `<span class="${color}"><i class="fa-solid fa-heart"></i> ${sign}${choice.effect.h}</span>`;
+            }
+            if (choice.effect.w !== 0) {
+                const sign = choice.effect.w > 0 ? '+' : '';
+                const color = choice.effect.w > 0 ? 'text-green-400' : 'text-red-500';
+                statHtml += `<span class="${color} ml-4"><i class="fa-solid fa-coins"></i> ${sign}${choice.effect.w}</span>`;
+            }
+            ui.statChanges.innerHTML = statHtml;
+
+            // 如果生命或財富歸零，或者是劇情強制死亡（gameover）
+            const isDead = (player.health <= 0 || player.wealth <= 0 || nextTargetNode === 'gameover');
+
+            if (isDead) {
+                let deathReason = "你死了。";
+                if (player.health <= 0) deathReason = "你的身體無法承受更多摧殘，倒在了冰冷的泥地裡。";
+                else if (player.wealth <= 0) deathReason = "你一貧如洗，全家在寒冬中活活餓死。";
+                
+                // Override text if it was an instant kill choice
+                if (nextTargetNode === 'gameover' && choice.effect.h === -100) {
+                     deathReason = "在封建制度下，這就是底層人民反抗的下場。";
+                }
+
+                ui.consText.innerHTML = `${choice.consequence}<br><br><strong class='text-red-400'>${deathReason}<br>歷史的車輪輾過了你，農奴的悲劇不斷輪迴。</strong>`;
+                ui.consIcon.className = "fa-solid fa-skull text-6xl text-red-600 mb-4";
+                document.getElementById('next-btn').innerHTML = "重新輪迴 <i class='fa-solid fa-rotate-right ml-1'></i>";
+                
+                ui.gameContainer.classList.add('shake');
+                setTimeout(() => ui.gameContainer.classList.remove('shake'), 500);
+            } else {
+                ui.consIcon.className = "fa-solid fa-circle-exclamation text-6xl text-yellow-500 mb-4";
+                document.getElementById('next-btn').innerHTML = "繼續掙扎 <i class='fa-solid fa-arrow-right ml-1'></i>";
+            }
+
+            updateStatsUI();
+            ui.overlay.classList.remove('hidden');
+            ui.overlay.classList.add('fade-in');
+        }
+
+        function nextTurn() {
+            // Check if player is dead based on current stats OR if the target is gameover
+            if (player.health <= 0 || player.wealth <= 0 || nextTargetNode === 'gameover') {
+                startGame();
+            } else {
+                currentNodeId = nextTargetNode;
+                renderNode(currentNodeId);
+            }
+        }
+    </script>
+</body>
+</html>
